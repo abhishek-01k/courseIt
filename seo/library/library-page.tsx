@@ -4,6 +4,7 @@ import { COURSE_LANGUAGES } from "@/lib/course-tags";
 import { coursePath } from "@/lib/paths";
 import { formatDuration } from "@/lib/utils";
 import { getLibrary, type LibraryCourse, type LibraryTopic } from "./queries";
+import { hasHub, topicPath } from "./topics";
 
 const languageLabel = (id: string | null) => (id && id !== "english" ? (COURSE_LANGUAGES.find((l) => l.id === id)?.label ?? null) : null);
 
@@ -45,7 +46,13 @@ function Topic({ topic }: { topic: LibraryTopic }) {
   return (
     <section id={topic.id} aria-labelledby={`${topic.id}-title`} className="scroll-mt-28">
       <h2 id={`${topic.id}-title`} className="text-h3 font-medium">
-        {topic.label}
+        {hasHub(topic) ? (
+          <Link href={topicPath(topic.id)} className="hover:text-moss">
+            {topic.label}
+          </Link>
+        ) : (
+          topic.label
+        )}
       </h2>
       <ul className="mt-4 flex flex-col divide-y divide-[var(--line)]">
         {topic.courses.map((c) => (

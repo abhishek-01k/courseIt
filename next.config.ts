@@ -7,6 +7,24 @@ const nextConfig: NextConfig = {
   // Keep visited pages in the browser for 30s, so going back to a course is instant. Server actions
   // call refresh(), which drops this cache, so a change still shows right away.
   experimental: { staleTimes: { dynamic: 30 } },
+  poweredByHeader: false,
+  // Security headers on every response. No full CSP yet: YouTube embeds, KaTeX and analytics would each need
+  // allow-listing. frame-ancestors alone stops other sites framing CourseIt (clickjacking).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+        ],
+      },
+    ];
+  },
   // Maintenance mode: MAINTENANCE_MODE=1 sends every page and API call to /maintenance (a 503 page).
   // Left through: Inngest, so courses already being built can finish; payment and email webhooks, so no plan change
   // is lost; unsubscribe links, which must always work; and the files the page itself needs.
@@ -18,6 +36,9 @@ const nextConfig: NextConfig = {
   // Profile photos from the sign-in providers, plus YouTube thumbnails (served from i, i1–i9… .ytimg.com).
   // Keep in step with OPTIMIZED in src/components/thumbnail.tsx; other hosts still show, just unoptimized.
   images: {
+    // Thumbnails and avatars almost never change at the same URL. Caching optimized copies for 31 days
+    // (default 4 hours) means repeat and bot hits on /_next/image are served from cache, not re-transformed and billed.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       { protocol: "https", hostname: "**.googleusercontent.com" },
       { protocol: "https", hostname: "**.githubusercontent.com" },

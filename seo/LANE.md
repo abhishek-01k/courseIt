@@ -52,9 +52,8 @@ Ordered by expected impact per effort. Each line is one PR. Tick and date when m
 - [ ] **Scale the course sitemap** 5 → 25 → 100 → all English, once URL Inspection shows each batch indexed. Then Hindi.
 - [x] **Public course library** `/library`: every public course grouped by topic, English first, linked from the
       footer, in the sitemap and llms.txt. Gives Google a crawl path to every course. _(PR, 18 Nov)_
-- [ ] **Topic hub pages** for topics with 10+ English courses ("Learn Python from YouTube: N free structured courses"):
-      unique intro, the courses ranked by learners, updated date. Batches of 5.
-- [x] **Organization + WebSite JSON-LD** on the home page (name, logo, sameAs) for the brand entity and misspellings. _(PR, 20 Nov)_
+- [x] **Topic hub pages** `/library/<topic>`: built 30 Nov. A topic gets an indexable page only with 10+ public
+      courses (HUB_MIN_COURSES); hand-written intro per topic, live course list, ItemList JSON-LD, in the sitemap.
 - [ ] **Answer-first guides (US English)**, batch of 5 (1/5 done: `/guides` page type + "How to finish a YouTube course", 23 Nov): "How to finish a YouTube course", "CS50 study plan",
       "How to study Karpathy's Zero to Hero", "Turn a YouTube playlist into a course", "Free alternatives to
       Coursera for self-learners". Needs the `/guides` page type.
@@ -139,3 +138,14 @@ impressions after 6 weeks.
   links to /library and the home page. Targets the "learner problem" cluster.
 - Next: guides 2–5 ("CS50 study plan", "How to study Karpathy's Zero to Hero", "Turn a YouTube playlist into a
   course", "Free alternatives to Coursera for self-learners"), one per run, each checked against primary sources.
+
+### 2026-11-30: topic hubs (scheduled runs of 27 and 30 Nov)
+
+- Friday's run was delivered late, together with Monday's; one PR for both, not two.
+- Still blocked: no Search Console keys (sitemap stays at 5 courses), and cs50.harvard.edu, youtube.com and
+  coursera.org are unreachable from the agent, so guides 3 and 5 stay on hold. #18 (guide 2) awaits review.
+- Shipped topic hubs at `/library/<topic>`, e.g. /library/web. Only topics with 10 or more public courses get a page
+  (others 404), so no thin pages ship. Each has a hand-written intro (15 distinct), the live course list, ItemList
+  JSON-LD, canonical, and a sitemap entry. /library topic headings link to their hub when it exists.
+- Why: "free <topic> courses" style searches need a page per topic; the library alone is one long page.
+- Next: whichever of guide 3/5 becomes checkable; otherwise lesson-page previews need a product decision first.

@@ -2,6 +2,8 @@ import { coursePath } from "@/lib/paths";
 import { formatDuration } from "@/lib/utils";
 import { SITE_URL } from "../config";
 import { courseSummary } from "./metadata";
+import Link from "next/link";
+import { getHubTopics, topicPath } from "../library/topics";
 import { getCourseSeo, isIndexable, type CourseSeo } from "./queries";
 
 function iso(seconds: number) {
@@ -47,13 +49,55 @@ const safeJson = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c"
 export default async function CourseSeo({ slug }: { slug: string }) {
   const c = await getCourseSeo(slug);
   if (!c || !isIndexable(c)) return null;
-  return <CourseSeoView c={c} />;
+  // Link the topic's hub page only when it exists (10+ courses); otherwise the topic's section of /library.
+  let hasHub = false;
+  if (c.topic) {
+    try {
+      hasHub = (await getHubTopics()).some((t) => t.id === c.topic!.id);
+    } catch {
+      // The breadcrumb still works without the hub check: it falls back to /library#topic.
+    }
+  }
+  return <CourseSeoView c={c} hasHub={hasHub} />;
 }
 
-export function CourseSeoView({ c }: { c: CourseSeo }) {
+/** Library › Topic › Course. The topic step points at its hub page, or at its section of /library. */
+export function breadcrumbs(c: CourseSeo, hasHub: boolean) {
+  const crumbs = [{ name: "Course library", path: "/library" }];
+  if (c.topic) crumbs.push({ name: c.topic.label, path: hasHub ? topicPath(c.topic.id) : `/library#${c.topic.id}` });
+  return crumbs;
+}
+
+function breadcrumbJsonLd(c: CourseSeo, hasHub: boolean) {
+  // A #fragment isn't a separate page, so only real pages go in the structured data.
+  const items = [...breadcrumbs(c, hasHub).filter((b) => !b.path.includes("#")), { name: c.title, path: coursePath(c.slug) }];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((b, i) => ({ "@type": "ListItem", position: i + 1, name: b.name, item: `${SITE_URL}${b.path}` })),
+  };
+}
+
+export function CourseSeoView({ c, hasHub = false }: { c: CourseSeo; hasHub?: boolean }) {
   return (
     <section aria-labelledby="about-course" className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(courseJsonLd(c)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(breadcrumbJsonLd(c, hasHub)) }} />
+      <nav aria-label="Breadcrumb" className="text-[0.85rem] text-ink-soft">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          {breadcrumbs(c, hasHub).map((b) => (
+            <li key={b.path} className="flex items-center gap-1.5">
+              <Link href={b.path} className="hover:text-ink hover:underline">
+                {b.name}
+              </Link>
+              <span aria-hidden="true">›</span>
+            </li>
+          ))}
+          <li aria-current="page" className="text-ink">
+            This course
+          </li>
+        </ol>
+      </nav>
       <h2 id="about-course" className="text-[1.25rem]">
         About this course
       </h2>

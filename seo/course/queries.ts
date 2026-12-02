@@ -2,6 +2,7 @@ import { asc, count, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { channels, courses, lessons, placementQuestions, questions, videos } from "@/db/schema";
+import { COURSE_TAGS } from "@/lib/course-tags";
 import { packDays } from "@/lib/pace";
 
 /** The default pace a signed-out visitor (and Google) sees. Matches getCoursePlans in src/modules/course/queries.ts. */
@@ -40,8 +41,11 @@ export async function getCourseSeo(slug: string) {
   const channelId = rows.find((r) => r.channelId)?.channelId ?? null;
   const [channel] = channelId ? await db.select({ handle: channels.handle }).from(channels).where(eq(channels.id, channelId)) : [];
   const channelUrl = channel?.handle ? `https://www.youtube.com/${channel.handle}` : channelId ? `https://www.youtube.com/channel/${channelId}` : null;
+  // The course's topic: its first tag in COURSE_TAGS order, the same rule /library uses to group courses.
+  const topic = COURSE_TAGS.find((t) => t.id !== "other" && course.tags.includes(t.id)) ?? null;
   return {
     slug: course.slug,
+    topic: topic && { id: topic.id as string, label: topic.label as string },
     title: course.title,
     channel: course.channel,
     channelUrl,

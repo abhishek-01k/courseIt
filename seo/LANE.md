@@ -57,6 +57,8 @@ Ordered by expected impact per effort. Each line is one PR. Tick and date when m
 - [ ] **Answer-first guides (US English)**, batch of 5 (2/5 done: "How to finish a YouTube course", 23 Nov; "How to turn a YouTube playlist into a course", 25 Nov): "How to finish a YouTube course", "CS50 study plan",
       "How to study Karpathy's Zero to Hero", "Turn a YouTube playlist into a course", "Free alternatives to
       Coursera for self-learners". Needs the `/guides` page type.
+- [x] **Course → topic → library breadcrumbs** on every public course page, with BreadcrumbList JSON-LD, so crawl
+      paths run both ways between ~420 course pages and the hubs. _(PR, 2 Dec)_
 - [ ] **US seed courses** _(needs owner yes: costs AI and caption credits)_: build ~20 public courses from the playlists
       US learners search most, so the pages above have US-relevant content to rank.
 - [ ] **Bing + IndexNow live** (owner keys), then ping on every PR.
@@ -158,3 +160,14 @@ impressions after 6 weeks.
   JSON-LD, canonical, and a sitemap entry. /library topic headings link to their hub when it exists.
 - Why: "free <topic> courses" style searches need a page per topic; the library alone is one long page.
 - Next: whichever of guide 3/5 becomes checkable; otherwise lesson-page previews need a product decision first.
+
+### 2026-12-02: course breadcrumbs (scheduled run)
+
+- Every remaining Plan item is blocked on the owner: Search Console keys (sitemap scaling), network access to
+  cs50.harvard.edu / coursera.org / youtube.com (guides 3 and 5), a yes on US seed courses, Bing/IndexNow keys, and
+  a product call on lesson pages. Picked the best unblocked lever instead: internal links (playbook lever 1).
+- Shipped breadcrumbs on public course pages: Course library › Topic › This course. The topic links to its hub when
+  it has one (10+ courses), otherwise to its section of /library. BreadcrumbList JSON-LD lists only real pages
+  (no #fragments). The topic is the course's first tag in COURSE_TAGS order, the same rule /library groups by.
+- Why: hubs and the library link down to courses, but courses didn't link back up, so link value and crawl paths
+  only ran one way.

@@ -13,6 +13,7 @@ Overviews) lives in this folder. The rest of the codebase only has four one-line
 | The agent's standing instructions (paste into the scheduled run) | [`AGENT_PROMPT.md`](AGENT_PROMPT.md) |
 | Weekly AI-answer check: fixed prompts | [`ai-prompts.md`](ai-prompts.md) |
 | Query clusters (brand, tool, problem, topic) | [`clusters.json`](clusters.json) |
+| Directory / tool-list profile copy and submission checklist | [`outreach/directory-profiles.md`](outreach/directory-profiles.md) |
 | Site URL, static pages, sitemap batch size, robots rules | [`config.ts`](config.ts) |
 | Product facts and voice | the repo [`README.md`](../README.md) and the live site. Never invent facts here. |
 

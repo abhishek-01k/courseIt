@@ -171,3 +171,13 @@ impressions after 6 weeks.
   (no #fragments). The topic is the course's first tag in COURSE_TAGS order, the same rule /library groups by.
 - Why: hubs and the library link down to courses, but courses didn't link back up, so link value and crawl paths
   only ran one way.
+
+### 2026-12-04: directory profile kit (scheduled run)
+
+- Still blocked on the owner: Search Console keys, network access for guide fact-checks, US seed courses, Bing and
+  IndexNow keys, lesson pages. Per the playbook's slow-day rule, drafted outreach instead of churning pages.
+- Shipped `seo/outreach/directory-profiles.md`: the exact name, links, taglines (50 and 96 characters), a
+  260-character short description, a long description, a maker comment, and a 7-site checklist of free listings.
+  Every fact comes from the README or the live site; no prices (link /pricing). Siddesh submits; the agent doesn't.
+- Why: lever 2 (authority). Referring domains are still at zero as far as we know, and consistent profiles also help
+  the brand entity work from 20 Nov.

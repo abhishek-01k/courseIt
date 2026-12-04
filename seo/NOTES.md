@@ -36,5 +36,6 @@ lane's files: it adds a line here instead.
 ## Outreach lane
 
 - [ ] Free directory profiles (Product Hunt, AlternativeTo, Futurepedia-type AI tool lists, There's An AI For That),
-      same name, description and link everywhere.
+      same name, description and link everywhere. **Copy is ready** in `seo/outreach/directory-profiles.md` (4 Dec);
+      Siddesh submits and ticks the checklist there.
 - [ ] "Built with CourseIt" / featured-creator note that creators can link to (badges for anyone we feature).

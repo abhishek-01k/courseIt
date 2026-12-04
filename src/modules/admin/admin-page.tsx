@@ -7,11 +7,13 @@ import { requireAdmin } from "@/lib/admin";
 import { timeAgo } from "@/lib/utils";
 import { DayBars } from "./components/charts";
 import { Avatar, hours, n, pct, row, Section, Tiles } from "./components/ui";
+import { HealthView } from "./components/health";
+import { getHealth } from "./health-queries";
 import { getAdminOverview } from "./queries";
 
 async function Overview() {
   await requireAdmin();
-  const o = await getAdminOverview();
+  const [o, h] = await Promise.all([getAdminOverview(), getHealth()]);
   const { learning: l, content: c, builds: b, streaks: s } = o;
 
   return (
@@ -23,6 +25,14 @@ async function Overview() {
         </p>
       )}
 
+      <HealthView h={h} />
+
+      <details className="group flex flex-col gap-6">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-card bg-surface px-5 font-medium shadow-[0_0_0_1px_var(--line)] hover:bg-lime-soft/40">
+          More detail
+          <span className="text-[0.85rem] font-normal text-ink-soft">daily charts, streaks, learning, course builds, content</span>
+        </summary>
+        <div className="flex flex-col gap-6 pt-6">
       <Section title="People">
         <Tiles
           tiles={[
@@ -160,6 +170,8 @@ async function Overview() {
           />
         </Section>
       </div>
+        </div>
+      </details>
     </>
   );
 }

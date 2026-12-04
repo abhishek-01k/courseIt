@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Keep visited pages in the browser for 30s, so going back to a course is instant. Server actions
   // call refresh(), which drops this cache, so a change still shows right away.
-  experimental: { staleTimes: { dynamic: 30 } },
+  experimental: { staleTimes: { dynamic: 30 }, agentUpgrade: "security" },
   poweredByHeader: false,
   // Security headers on every response. No full CSP yet: YouTube embeds, KaTeX and analytics would each need
   // allow-listing. frame-ancestors alone stops other sites framing CourseIt (clickjacking).

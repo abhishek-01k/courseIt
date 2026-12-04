@@ -1,6 +1,6 @@
 // Run: pnpm dlx tsx src/lib/course-writer.check.ts
 import assert from "node:assert/strict";
-import { repairPlan } from "./course-writer";
+import { planParts, repairPlan } from "./course-writer";
 
 const v = { id: "v", title: "Video", durationSeconds: 3600, chapters: [{ title: "Intro", startSeconds: 0 }, { title: "Middle", startSeconds: 1800 }, { title: "End", startSeconds: 3000 }] };
 const l = (s: number, e: number, title = "L") => ({ title, videoId: "v", startSeconds: s, endSeconds: e, summary: "x" });
@@ -33,3 +33,23 @@ const chaptered = repairPlan([l(0, 3600, "All of it")], [v]);
 assert.deepEqual(chaptered.map((x) => [x.title, x.startSeconds]), [["All of it", 0], ["Middle", 1800], ["End", 3000]]);
 
 console.log("plan repair checks passed");
+
+// Videos up to 5 hours are planned whole; longer ones in ~3-hour parts that end on a nearby chapter start.
+assert.deepEqual(planParts(5 * 3600, []), [{ from: 0, to: 5 * 3600 }]);
+const sqlCourse = 29 * 3600 + 48 * 60 + 28; // the 29h48m SQL course that asked for this
+const parts = planParts(sqlCourse, [{ startSeconds: 3 * 3600 + 600 }, { startSeconds: 6 * 3600 - 1200 }]);
+assert.equal(parts[0].from, 0);
+assert.equal(parts.at(-1)!.to, sqlCourse);
+assert.ok(parts.every((p, i) => i === 0 || p.from === parts[i - 1].to), "parts are contiguous");
+assert.ok(parts.every((p) => p.to - p.from <= 4.5 * 3600), "no part over 4.5 hours");
+assert.equal(parts[0].to, 3 * 3600 + 600, "ends on the chapter near 3h");
+assert.equal(parts[1].to, 6 * 3600 - 1200);
+
+// A part is repaired within its own stretch only: holes filled up to the part's end, nothing outside it.
+const big = { id: "v", title: "SQL", durationSeconds: sqlCourse, chapters: [], part: { from: 3 * 3600, to: 6 * 3600 } };
+const inPart = repairPlan([l(3 * 3600, 3 * 3600 + 1200)], [big]);
+assert.equal(inPart[0].startSeconds, 3 * 3600);
+assert.equal(inPart.at(-1)!.endSeconds, 6 * 3600);
+assert.ok(inPart.every((x) => x.startSeconds >= 3 * 3600 && x.endSeconds <= 6 * 3600));
+assert.ok(inPart.every((x) => x.endSeconds - x.startSeconds <= 30 * 60));
+console.log("planParts and parts: ok");

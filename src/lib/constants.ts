@@ -172,7 +172,7 @@ export const HOW_STEPS: HowStep[] = [
   {
     id: 1,
     title: "Paste a video or playlist",
-    description: "Any YouTube video, or a playlist up to 20 hours. NVIDIA Nemotron plans the lessons and writes study notes and quizzes for each one.",
+    description: "Any YouTube video, or a playlist up to 30 hours. NVIDIA Nemotron plans the lessons and writes study notes and quizzes for each one.",
     numeralClass: "text-moss",
   },
   {
@@ -219,7 +219,7 @@ export const TESTIMONIALS: Testimonial[] = [
 // Protect the AI bill while keeping CourseIt free. Courses someone already built never count.
 export const COURSE_LIMITS = {
   maxPlaylistVideos: 200,
-  maxTotalSeconds: 20 * 3600, // hard ceiling on every plan (plans set their own caps in src/lib/plans.ts); playlists are planned video by video, so long ones stay reliable
+  maxTotalSeconds: 30 * 3600, // hard ceiling on every plan, equal to Max's cap (plans set their own caps in src/lib/plans.ts). Playlists are planned video by video and videos over 5 hours in ~3-hour parts (build-course.ts), so long ones stay reliable
 };
 
 // AI models. Courses are built from the video's own captions (Supadata); videos without captions aren't built. Every decision and

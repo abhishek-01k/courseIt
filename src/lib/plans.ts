@@ -86,8 +86,8 @@ export const PLANS: Record<PlanId, Plan> = {
     price: { in: { month: 999, year: 8999 }, gb: { month: 39, year: 239 }, us: { month: 49, year: 299 } },
     laterPrice: { in: 1599, gb: 59, us: 79 },
     hoursPerMonth: 40,
-    maxHours: 20,
-    perks: ["Everything in Pro", "Courses up to 20 hours", "Highest priority building", "WhatsApp support", "Priority support", "Early access to new features"],
+    maxHours: 30,
+    perks: ["Everything in Pro", "Courses up to 30 hours", "Highest priority building", "WhatsApp support", "Priority support", "Early access to new features"],
   },
 };
 

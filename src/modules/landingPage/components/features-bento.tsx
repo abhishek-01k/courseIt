@@ -88,7 +88,7 @@ export default function FeaturesBento() {
               <span className="min-w-0 flex-1 truncate">youtube.com/watch?v=7AMjmCTumuo&amp;list=PL-osiE80TeTs…</span>
             </div>
             <div className="mt-3.5 flex flex-wrap gap-2">
-              <span className={tag}>Playlists up to 20 hours</span>
+              <span className={tag}>Playlists up to 30 hours</span>
               <span className={tag}>Notes + quiz per lesson</span>
               <span className={tag}>Day-by-day plan</span>
               <span className={tag}>Placement test</span>

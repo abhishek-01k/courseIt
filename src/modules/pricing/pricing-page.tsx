@@ -43,7 +43,7 @@ export default function PricingPage() {
           ["Is there a free plan?", "You can join and study any course someone has already built for free, with no plan at all. Building new courses starts with Basic."],
           ["How many courses is that?", "The typical course built on CourseIt is about 5½ hours of video. So Basic covers one shorter course a month, Pro about 3 to 4, and Max about 7."],
           ["When do my hours come back?", "Each build's hours come back 30 days after you build it."],
-          ["What if a video is too long for my plan?", "We tell you before anything starts. Basic builds courses up to 5 hours, Pro up to 10 and Max up to 20. Nothing is used and nothing is charged."],
+          ["What if a video is too long for my plan?", "We tell you before anything starts. Basic builds courses up to 5 hours, Pro up to 10 and Max up to 30. Nothing is used and nothing is charged."],
           ["Who can see the courses I build?", "On Pro and Max, every course you build is private: only you can see it, and it isn't listed in Community. You can make one public from its menu, but a public course can't be made private again. Courses built on Basic are shared in Community. Either way, only the video's own captions are reused to serve others."],
           ["What if a build fails?", "If it stops before any lesson is written, it doesn't use your hours. On every paid plan, Retry picks up where it stopped and keeps every lesson already written."],
           ["Can I cancel?", "Any time, from Settings → Manage billing. You keep your plan until the end of the period you paid for, and every course you built stays yours."],

@@ -4,7 +4,13 @@ import type { Chapter } from "@/types/youtube";
 // Everything here treats model output as untrusted: wrong types, out-of-range times and missing
 // fields are dropped or clamped, and an unusable answer throws so the job step retries.
 
-type VideoNotes = { id: string; title: string; durationSeconds: number; notes: string; chapters: Chapter[] };
+// `part`: plan only this stretch of the video (seconds). Videos over 5 hours are planned in parts, one call each
+// (src/inngest/build-course.ts), because one call over a whole 30-hour transcript is too big to plan reliably.
+type Part = { from: number; to: number };
+type VideoNotes = { id: string; title: string; durationSeconds: number; notes: string; chapters: Chapter[]; part?: Part };
+
+/** The stretch of a video to plan: its part, or all of it. */
+const span = (v: { durationSeconds: number; part?: Part }) => v.part ?? { from: 0, to: v.durationSeconds };
 
 export type PlannedLesson = { title: string; videoId: string; startSeconds: number; endSeconds: number; summary: string };
 
@@ -58,10 +64,13 @@ Rules:
     `Course: "${courseTitle}"\n\n` +
       videos
         .map((v) => {
-          const chapters = v.chapters.length
-            ? `Creator's chapters:\n${v.chapters.map((c) => `[${hhmmss(c.startSeconds)}] ${c.title}`).join("\n")}\n\nTranscript:\n`
+          const { from, to } = span(v);
+          const inPart = v.chapters.filter((c) => c.startSeconds >= from && c.startSeconds < to);
+          const chapters = inPart.length
+            ? `Creator's chapters:\n${inPart.map((c) => `[${hhmmss(c.startSeconds)}] ${c.title}`).join("\n")}\n\nTranscript:\n`
             : "";
-          return `=== VIDEO ${v.id} "${v.title}" (length ${v.durationSeconds}s)\n${chapters}${v.notes}`;
+          const length = v.part ? `length ${v.durationSeconds}s; plan only ${from}s–${to}s, the part of the video in these notes` : `length ${v.durationSeconds}s`;
+          return `=== VIDEO ${v.id} "${v.title}" (${length})\n${chapters}${v.notes}`;
         })
         .join("\n\n"),
     PLAN,
@@ -76,8 +85,9 @@ Rules:
       if (!video) return null;
       // Snap to the creator's chapter starts: the model rounds to transcript timestamps a few seconds off.
       const snap = (t: number) => video.chapters.find((c) => Math.abs(c.startSeconds - t) <= 90)?.startSeconds ?? t;
-      const startSeconds = clamp(snap(int(o.startSeconds)), 0, video.durationSeconds);
-      const endSeconds = clamp(snap(int(o.endSeconds)), 0, video.durationSeconds);
+      const { from, to } = span(video);
+      const startSeconds = clamp(snap(int(o.startSeconds)), from, to);
+      const endSeconds = clamp(snap(int(o.endSeconds)), from, to);
       const title = str(o.title).slice(0, 80);
       if (!title || !(endSeconds - startSeconds >= 60)) return null;
       return { title, videoId: video.id, startSeconds, endSeconds, summary: str(o.summary), order: video.order };
@@ -87,6 +97,28 @@ Rules:
     .map(({ title, videoId, startSeconds, endSeconds, summary }) => ({ title, videoId, startSeconds, endSeconds, summary }));
 
   return { lessons: repairPlan(lessons, videos), model };
+}
+
+/**
+ * Videos over 5 hours are planned in parts of about 3 hours, one call each, run in parallel like a playlist's videos.
+ * One call over a whole long transcript (a 30-hour video is ~300k words) is too big to plan reliably. Each part ends
+ * at the creator's chapter start nearest its 3-hour mark (within 45 minutes), so no chapter is cut in two.
+ */
+const PLAN_IN_PARTS = 5 * 3600;
+const PART = 3 * 3600;
+export function planParts(durationSeconds: number, chapters: { startSeconds: number }[]): Part[] {
+  if (durationSeconds <= PLAN_IN_PARTS) return [{ from: 0, to: durationSeconds }];
+  const parts: { from: number; to: number }[] = [];
+  let from = 0;
+  while (durationSeconds - from > PART * 1.5) {
+    const mark = from + PART;
+    const near = chapters.map((c) => c.startSeconds).filter((t) => Math.abs(t - mark) <= 45 * 60 && t > from + 3600);
+    const to = near.length ? near.reduce((a, b) => (Math.abs(b - mark) < Math.abs(a - mark) ? b : a)) : mark;
+    parts.push({ from, to });
+    from = to;
+  }
+  parts.push({ from, to: durationSeconds });
+  return parts;
 }
 
 const MIN_LESSON = 4 * 60;
@@ -102,13 +134,15 @@ const MAX_LESSON = 30 * 60;
  * - lessons over 30 minutes are split at the creator's chapters inside them, then into equal parts
  *   of at most 12 minutes (seen: a 1h48m "lesson" in a 2h video);
  * - lessons under 4 minutes are merged into the lesson before them (or after, for the first).
+ * A video with a `part` is made whole within that part only.
  */
-export function repairPlan(planned: PlannedLesson[], videos: Pick<VideoNotes, "id" | "title" | "durationSeconds" | "chapters">[]): PlannedLesson[] {
+export function repairPlan(planned: PlannedLesson[], videos: Pick<VideoNotes, "id" | "title" | "durationSeconds" | "chapters" | "part">[]): PlannedLesson[] {
   const out: PlannedLesson[] = [];
   for (const video of videos) {
+    const { from: partStart, to: partEnd } = span(video);
     const own = planned.filter((l) => l.videoId === video.id).sort((a, b) => a.startSeconds - b.startSeconds);
     const filled: PlannedLesson[] = [];
-    let cursor = 0;
+    let cursor = partStart;
     const fill = (from: number, to: number) => {
       if (to - from < GAP) return;
       const marks = video.chapters.filter((c) => c.startSeconds > from && c.startSeconds < to).map((c) => c.startSeconds);
@@ -146,10 +180,10 @@ export function repairPlan(planned: PlannedLesson[], videos: Pick<VideoNotes, "i
       filled.push(...split({ ...l, startSeconds: start }));
       cursor = l.endSeconds;
     }
-    fill(cursor, video.durationSeconds);
+    fill(cursor, partEnd);
     // A short tail after the last lesson joins it instead of being dropped.
     const last = filled.at(-1);
-    if (last && video.durationSeconds - last.endSeconds < GAP) last.endSeconds = video.durationSeconds;
+    if (last && partEnd - last.endSeconds < GAP) last.endSeconds = partEnd;
 
     for (const l of filled) {
       const prev = out.at(-1);

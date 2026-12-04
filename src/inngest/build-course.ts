@@ -7,7 +7,7 @@ import { buildsPaused, NO_CAPTIONS_ERROR, noCaptions, PAUSED_BUILD_ERROR } from 
 import { AI } from "@/lib/constants";
 import { formatDuration } from "@/lib/utils";
 import { tagCourse } from "@/lib/course-tagger";
-import { planLessons, writeLesson, writePlacementTest } from "@/lib/course-writer";
+import { planLessons, planParts, writeLesson, writePlacementTest } from "@/lib/course-writer";
 import { fetchTranscript } from "@/lib/transcript";
 import { NonRetriableError } from "inngest";
 import { BUILD_COURSE, inngest } from "./client";
@@ -176,19 +176,31 @@ export const buildCourse = inngest.createFunction(
         return [course, all.filter((v) => withNotes.has(v.id))] as const;
       });
       // Each video of a playlist is planned on its own, in parallel: small prompts, no single huge call
-      // that can stop early or time out, and one slow video doesn't hold up the rest.
+      // that can stop early or time out, and one slow video doesn't hold up the rest. Long videos go in parts.
       const plans = await Promise.all(
-        list.map((video, i) =>
-          step.run(`plan ${video.id}`, () =>
-            track(
-              courseId,
-              list.length > 1 ? `plan:${video.id}` : "plan",
-              list.length > 1 ? `Planning video ${i + 1} of ${list.length}: ${video.title}` : "Planning the lessons with Nemotron 3 Ultra",
-              async () => planLessons(title, [{ ...video, notes: await notesFor(video.id) }]),
-              (plan) => `${plan.lessons.length} lessons · planned by ${AI.modelNames[plan.model]}`,
-            ),
-          ),
-        ),
+        list.flatMap((video, i) => {
+          const parts = planParts(video.durationSeconds, video.chapters);
+          return parts.map((part, p) => {
+            const whole = parts.length === 1;
+            // Step names of unsplit videos stay as they were, so builds already under way resume where they were.
+            const id = whole ? video.id : `${video.id}@${part.from}`;
+            const of = whole ? "" : ` (part ${p + 1} of ${parts.length})`;
+            return step.run(`plan ${id}`, () =>
+              track(
+                courseId,
+                list.length > 1 || !whole ? `plan:${id}` : "plan",
+                list.length > 1 ? `Planning video ${i + 1} of ${list.length}: ${video.title}${of}` : whole ? "Planning the lessons with Nemotron 3 Ultra" : `Planning the lessons with Nemotron 3 Ultra${of}`,
+                async () =>
+                  planLessons(title, [
+                    whole
+                      ? { ...video, notes: await notesFor(video.id) }
+                      : { ...video, part, notes: (await sliceFor(video.id, part.from, part.to)) ?? (await notesFor(video.id)) },
+                  ]),
+                (plan) => `${plan.lessons.length} lessons · planned by ${AI.modelNames[plan.model]}`,
+              ),
+            );
+          });
+        }),
       );
       lessonIds = await step.run("save the plan", async () => {
         const rows = plans.flatMap((p) => p.lessons).map((l, position) => ({ ...l, id: crypto.randomUUID(), courseId, position }));

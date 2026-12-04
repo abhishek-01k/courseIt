@@ -29,9 +29,20 @@ const nextConfig: NextConfig = {
   // Left through: Inngest, so courses already being built can finish; payment and email webhooks, so no plan change
   // is lost; unsubscribe links, which must always work; and the files the page itself needs.
   // Read when the app builds, so on Vercel redeploy after changing it.
+  // Always: /ingest proxies PostHog analytics (src/instrumentation-client.ts) through our own domain, so ad blockers don't drop it.
   async rewrites() {
-    if (process.env.MAINTENANCE_MODE !== "1") return [];
-    return { beforeFiles: [{ source: "/((?!api/inngest|api/webhooks|api/email|_next/|maintenance|icon\\.svg).*)", destination: "/maintenance" }], afterFiles: [], fallback: [] };
+    const posthog = [
+      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+    ];
+    const maintenance = process.env.MAINTENANCE_MODE === "1" ? [{ source: "/((?!api/inngest|api/webhooks|api/email|_next/|maintenance|icon\\.svg).*)", destination: "/maintenance" }] : [];
+    return { beforeFiles: [...posthog, ...maintenance], afterFiles: [], fallback: [] };
+  },
+  // PostHog's API paths end in a slash, so Next's built-in trailing-slash redirect is off (it would bounce every
+  // event through a 308). The redirect below keeps the old behaviour everywhere else: /about/ → /about.
+  skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [{ source: "/:path((?!ingest(?:/|$)).+)/", destination: "/:path", permanent: true }];
   },
   // Profile photos from the sign-in providers, plus YouTube thumbnails (served from i, i1–i9… .ytimg.com).
   // Keep in step with OPTIMIZED in src/components/thumbnail.tsx; other hosts still show, just unoptimized.

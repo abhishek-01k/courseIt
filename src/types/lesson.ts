@@ -47,4 +47,5 @@ export type LessonViewProps = {
   header: React.ReactNode; // title, day and lesson position
   studyNotes: React.ReactNode; // Nemotron's notes, rendered on the server
   playlist: React.ReactNode;
+  markComplete: React.ReactNode; // shown under the video on phones (the top row has no room there)
 };

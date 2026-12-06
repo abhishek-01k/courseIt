@@ -289,7 +289,8 @@ export default function FocusPlayer({ ref, lessonId, videoId, start, end, startA
     };
   }, []);
 
-  const control = "flex size-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  // Phones: 36px buttons and no mute (the volume keys do that), so the bar fits on one line at 390px.
+  const control = "flex size-9 shrink-0 sm:size-10 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
 
   return (
     <div className="flex flex-col gap-2">
@@ -319,7 +320,7 @@ export default function FocusPlayer({ ref, lessonId, videoId, start, end, startA
             onChange={(e) => seek(Number(e.target.value))}
             aria-label="Position in this lesson"
             aria-valuetext={`${clock(position)} of ${clock(length)}`}
-            className="h-1.5 w-full cursor-pointer accent-[#b8c460]"
+            className="h-6 w-full cursor-pointer accent-[#b8c460]" // the track stays thin; the height is the thumb's hit area
           />
           {/* Your notes on this lesson, as dots on the timeline. */}
           {marks.map((m) => (
@@ -331,7 +332,7 @@ export default function FocusPlayer({ ref, lessonId, videoId, start, end, startA
             />
           ))}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <button type="button" onClick={playing ? pause : play} aria-label={playing ? "Pause" : "Play"} className={control}>
               {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
             </button>
@@ -341,10 +342,10 @@ export default function FocusPlayer({ ref, lessonId, videoId, start, end, startA
             <button type="button" onClick={() => seek(position + 10)} aria-label="Forward 10 seconds" className={control}>
               <RotateCw className="size-4.5" />
             </button>
-            <span className="ml-1 font-mono text-[0.78rem] text-white/80 tabular-nums">
+            <span className="ml-1 font-mono text-[0.75rem] whitespace-nowrap text-white/80 tabular-nums sm:text-[0.78rem]">
               {clock(position)} / {clock(length)}
             </span>
-            <span className="ml-auto flex items-center gap-1">
+            <span className="ml-auto flex items-center gap-0.5 sm:gap-1">
               <button type="button" onClick={toggleCaptions} aria-pressed={captions} aria-label="Captions" className={control}>
                 {captions ? <Captions className="size-4.5" /> : <CaptionsOff className="size-4.5" />}
               </button>
@@ -379,7 +380,7 @@ export default function FocusPlayer({ ref, lessonId, videoId, start, end, startA
                   </Menu.Positioner>
                 </Menu.Portal>
               </Menu.Root>
-              <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className={control}>
+              <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className={cn(control, "max-sm:hidden")}>
                 {muted ? <VolumeX className="size-4.5" /> : <Volume2 className="size-4.5" />}
               </button>
               <button type="button" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"} className={control}>

@@ -118,10 +118,10 @@ async function Results({ searchParams }: { searchParams: Search }) {
   }
   return (
     <>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-[18px]">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-2.5 sm:gap-[18px]">
         {courses.map((course) => (
           <li key={course.id} className="flex">
-            <CourseTile course={course} />
+            <CourseTile course={course} compact />
           </li>
         ))}
       </ul>

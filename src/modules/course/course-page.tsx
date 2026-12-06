@@ -45,7 +45,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-4 pt-8 pb-20 sm:px-6">
       {building && <RefreshWhileBuilding />}
       {userId && (
-        <Link href="/courses" className="inline-flex items-center gap-2 self-start text-[0.9rem] text-ink-soft hover:text-ink">
+        <Link href="/courses" className="-my-2.5 inline-flex min-h-11 items-center gap-2 self-start text-[0.9rem] text-ink-soft hover:text-ink">
           <ArrowLeft aria-hidden="true" className="size-4" />
           All courses
         </Link>

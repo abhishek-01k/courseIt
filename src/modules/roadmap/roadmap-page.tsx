@@ -80,7 +80,7 @@ export default async function RoadmapPage({
       {userId && (
         <Link
           href={studying ? "/roadmaps" : "/community?tab=roadmaps"}
-          className="inline-flex items-center gap-2 self-start text-[0.9rem] text-ink-soft hover:text-ink"
+          className="-my-2.5 inline-flex min-h-11 items-center gap-2 self-start text-[0.9rem] text-ink-soft hover:text-ink"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {studying ? "All roadmaps" : "Community roadmaps"}

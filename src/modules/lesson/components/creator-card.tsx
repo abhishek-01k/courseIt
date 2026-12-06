@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { getCreator } from "../queries";
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -26,8 +27,11 @@ export default async function CreatorCard({ videoId }: { videoId: string }) {
         </p>
       </div>
       {url && (
-        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "lg" })}>
-          Open YouTube
+        <a href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "max-sm:px-3")}>
+          {/* Phones: just "YouTube", so the creator's name isn't cut to a few letters. */}
+          <span>
+            <span className="max-sm:hidden">Open </span>YouTube
+          </span>
           <ExternalLink aria-hidden="true" />
           <span className="sr-only">(opens in a new tab)</span>
         </a>

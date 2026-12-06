@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Home, Map as MapIcon, NotebookPen, Users } from "lucide-react";
+import { Bell, BookOpen, Crown, Home, LifeBuoy, Map as MapIcon, NotebookPen, Plus, Settings, Users } from "lucide-react";
 import type { AppNavLink } from "@/types/app-sidebar";
 import type { LessonFormat } from "@/types/format-toggle";
 import type { HowStep } from "@/types/how-it-works";
@@ -103,6 +103,24 @@ export const APP_NAV_LINKS: AppNavLink[] = [
 ];
 
 export const APP_EXPLORE_LINKS: AppNavLink[] = [{ id: 1, title: "Community", href: "/community", icon: Users }];
+
+// Phones and tablets (below lg): the bottom tab bar. "New" is drawn as the raised centre button.
+export const APP_TAB_LINKS: AppNavLink[] = [
+  { id: 1, title: "Today", href: "/dashboard", icon: Home },
+  { id: 2, title: "Courses", href: "/courses", icon: BookOpen },
+  { id: 3, title: "New", href: "/new", icon: Plus },
+  { id: 4, title: "Community", href: "/community", icon: Users },
+  { id: 5, title: "Notes", href: "/notes", icon: NotebookPen },
+];
+
+// Phones and tablets: everything else, in the sheet the avatar opens. Inbox is also the top bar's bell.
+export const APP_SHEET_LINKS: AppNavLink[] = [
+  { id: 1, title: "Roadmaps", href: "/roadmaps", icon: MapIcon },
+  { id: 2, title: "Inbox", href: "/inbox", icon: Bell },
+  { id: 3, title: "Settings", href: "/settings", icon: Settings },
+  { id: 4, title: "Plans", href: "/plans", icon: Crown },
+  { id: 5, title: "Support", href: "/support", icon: LifeBuoy },
+];
 
 export const LANDSCAPE_PALETTES: Record<LandscapeScene, LandscapePalette> = {
   sunrise: {

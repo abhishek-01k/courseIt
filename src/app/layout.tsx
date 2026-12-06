@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Familjen_Grotesk, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/toaster";
@@ -30,6 +30,10 @@ export const metadata: Metadata = {
   title: "CourseIt",
   description: "Turn any YouTube course into one you actually finish.",
 };
+
+// "cover" lets the page reach under the iPhone home bar, so env(safe-area-inset-*) has values: the phone tab bar
+// and the account sheet pad by them. Next keeps its default width and initial-scale.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

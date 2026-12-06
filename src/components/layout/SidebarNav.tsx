@@ -9,7 +9,6 @@ import { APP_EXPLORE_LINKS, APP_NAV_LINKS } from "@/lib/constants";
 const GROUPS = {
   Main: APP_NAV_LINKS,
   Explore: APP_EXPLORE_LINKS,
-  All: [...APP_NAV_LINKS, ...APP_EXPLORE_LINKS],
 };
 
 type NavListProps = { group: keyof typeof GROUPS; className?: string; pathname?: string; counts?: Record<string, number> };

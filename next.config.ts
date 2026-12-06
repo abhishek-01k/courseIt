@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // call refresh(), which drops this cache, so a change still shows right away.
   experimental: { staleTimes: { dynamic: 30 }, agentUpgrade: "security" },
   poweredByHeader: false,
+  // Dev only: `next dev` refuses its dev endpoints to hosts other than localhost, so a page opened through an
+  // ngrok tunnel (testing on a real phone) never hydrates and everything fading in stays invisible.
+  allowedDevOrigins: ["*.ngrok-free.dev", "*.ngrok-free.app", "*.ngrok.app", "*.ngrok.io"],
   // Security headers on every response. No full CSP yet: YouTube embeds, KaTeX and analytics would each need
   // allow-listing. frame-ancestors alone stops other sites framing CourseIt (clickjacking).
   async headers() {

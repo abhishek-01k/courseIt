@@ -23,11 +23,20 @@ export default function Playlist({ slug, courseTitle, plan, currentId }: { slug:
     const el = box.current;
     const row = el?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el) el.scrollTop = row ? row.offsetTop - el.offsetTop - 8 : 0;
-    tabs.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Bring the selected day into view by scrolling the strip itself: scrollIntoView would also scroll the page,
+    // and on phones (playlist below the notes) every lesson would open ~500px down, past the video.
+    const strip = tabs.current;
+    const pill = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (strip && pill) {
+      const s = strip.getBoundingClientRect();
+      const p = pill.getBoundingClientRect();
+      if (p.left < s.left) strip.scrollLeft -= s.left - p.left + 12;
+      else if (p.right > s.right) strip.scrollLeft += p.right - s.right + 12;
+    }
   }, [currentId, day]);
 
   return (
-    <section aria-label="Course lessons" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--line)]">
+    <section id="lessons" aria-label="Course lessons" className="scroll-mt-20 flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-surface shadow-[0_0_0_1px_var(--line)]">
       <header className="shrink-0 px-4 pt-3 pb-2.5">
         <Link href={coursePath(slug)} className="line-clamp-1 font-display text-[1.1rem] hover:underline">
           {courseTitle}
@@ -37,7 +46,7 @@ export default function Playlist({ slug, courseTitle, plan, currentId }: { slug:
         </p>
       </header>
 
-      <div ref={tabs} role="tablist" aria-label="Days" className="flex shrink-0 gap-1.5 overflow-x-auto border-b px-3 pb-2.5 [scrollbar-width:none]">
+      <div ref={tabs} role="tablist" aria-label="Days" className="scroll-fade-x flex shrink-0 gap-1.5 overflow-x-auto border-b ps-3 pb-2.5 [scrollbar-width:none]">
         {days.map((d) => {
           const list = items.filter((l) => l.day === d);
           const allDone = list.every((l) => l.done || l.skipped);

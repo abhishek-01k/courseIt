@@ -196,6 +196,14 @@
     radial-gradient(circle var(--n) at 100% 58%, #0000 98%, #000) right / 51% 100% no-repeat;
 }
 
+/* A row of pills that scrolls sideways: the right edge fades so it reads as "there's more" (a row that ends
+   cleanly at a pill gap looks complete, and people never scroll it). The end padding lets the last pill
+   scroll clear of the fade. */
+@utility scroll-fade-x {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  padding-inline-end: 44px;
+}
+
 @utility glass {
   background: var(--glass);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
@@ -236,6 +244,12 @@
   html {
     @apply font-sans;
     scroll-padding-top: 96px;
+  }
+  /* Phones and tablets, signed in: toasts sit above the bottom tab bar (MobileTabBar). */
+  @media (width < 64rem) {
+    :root:has([data-tabbar]) {
+      --toast-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
   }
   h1,
   h2,

@@ -19,7 +19,7 @@ export default function LessonList({ slug, plan, building }: { slug: string; pla
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Days" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label="Days" className="scroll-fade-x flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
         {days.map(([d, l]) => {
           const selected = d === day;
           return (

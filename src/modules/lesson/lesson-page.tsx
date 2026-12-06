@@ -38,18 +38,18 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const prev = plan.lessons[index - 1];
   const next = plan.lessons[index + 1];
   const href = (l?: { position: number }) => (l ? lessonPath(slug, l.position) : null);
+  const markComplete = <MarkComplete lessonId={lessonId} done={me?.done ?? false} nextHref={href(next)} courseHref={coursePath(slug)} />;
 
   return (
     <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-4 pt-5 pb-20 sm:px-6">
       {writing && <RefreshWhileBuilding />}
       <div className="flex items-center gap-3">
-        <Link href={coursePath(slug)} className="inline-flex min-w-0 items-center gap-2 text-[0.9rem] text-ink-soft hover:text-ink">
+        <Link href={coursePath(slug)} className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 text-[0.9rem] text-ink-soft hover:text-ink sm:flex-none">
           <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
           <span className="truncate">{course.title}</span>
         </Link>
-        <span className="ml-auto shrink-0">
-          <MarkComplete lessonId={lessonId} done={me?.done ?? false} nextHref={href(next)} courseHref={coursePath(slug)} />
-        </span>
+        {/* On phones it moves under the video (LessonView), so the course title keeps its room here. */}
+        <span className="ml-auto hidden shrink-0 sm:block">{markComplete}</span>
         <nav aria-label="Lessons" className="flex shrink-0 gap-1.5">
           <StepLink href={href(prev)} label="Previous lesson">
             <ChevronLeft />
@@ -101,6 +101,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
           )
         }
         playlist={<Playlist slug={slug} courseTitle={course.title} plan={plan} currentId={lessonId} />}
+        markComplete={markComplete}
       />
     </div>
   );

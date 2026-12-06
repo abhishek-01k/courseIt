@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, ClipboardList, Layers, Loader2, NotebookPen, X } from "lucide-react";
+import { BookOpenCheck, ClipboardList, Layers, ListVideo, Loader2, NotebookPen, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -83,8 +83,12 @@ export default function LessonView(props: LessonViewProps) {
           onWatched={() => router.refresh()} // ticks the lesson off in the playlist right away
         />
 
-        <label className="-mt-2 flex cursor-pointer items-center justify-end gap-2.5 self-end text-[0.85rem] text-ink-soft">
-          Autoplay next lesson
+        <div className="-mt-2 flex items-center gap-3">
+        <span className="shrink-0 sm:hidden">{props.markComplete}</span>
+        <label className="ml-auto flex cursor-pointer items-center justify-end gap-2.5 text-[0.85rem] whitespace-nowrap text-ink-soft">
+          <span>
+            Autoplay<span className="max-sm:hidden"> next lesson</span>
+          </span>
           <button
             type="button"
             role="switch"
@@ -95,9 +99,24 @@ export default function LessonView(props: LessonViewProps) {
             <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left]", autoplay ? "left-4.5" : "left-0.5")} />
           </button>
         </label>
+        </div>
 
 
         {props.header}
+
+        {/* Phones and tablets: the study tools and playlist sit below the notes, a long scroll away. These reach them now. */}
+        <div className="grid grid-cols-2 gap-2 lg:hidden">
+          <button type="button" onClick={openQuiz} disabled={!ready} className={cn(tile, "bg-lime-soft/60 transition-colors enabled:hover:bg-lime-soft disabled:opacity-70")}>
+            {writing ? <Loader2 aria-hidden="true" className="size-4.5 animate-spin text-moss motion-reduce:animate-none" /> : <BookOpenCheck aria-hidden="true" className="size-4.5 text-moss" />}
+            <span className="text-[0.92rem] font-semibold">Quiz</span>
+            <span className="line-clamp-1 text-[0.75rem] leading-snug text-ink-soft">{ready ? `${questions.length} questions` : writing ? "Being written…" : "Not written yet"}</span>
+          </button>
+          <a href="#lessons" className={cn(tile, "bg-lime-soft/60 transition-colors hover:bg-lime-soft")}>
+            <ListVideo aria-hidden="true" className="size-4.5 text-moss" />
+            <span className="text-[0.92rem] font-semibold">Lessons</span>
+            <span className="line-clamp-1 text-[0.75rem] leading-snug text-ink-soft">Day {day} and the rest</span>
+          </a>
+        </div>
 
         <div ref={tabs} className="flex scroll-mt-6 flex-col gap-4">
           <div role="tablist" aria-label="Notes" className="flex gap-6 border-b">

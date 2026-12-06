@@ -109,19 +109,19 @@ export default function ReturningToday({
 
       <section
         aria-label="This week"
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3.5"
+        className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] sm:gap-3.5" // phones: 2×2, not four full-width rows
       >
         {tickets.map((t) => (
-          <div key={t.label} className="ticket px-6 py-5">
-            <div className="flex items-center gap-2 font-mono text-label tracking-[0.07em] text-[#2e3524] uppercase">
+          <div key={t.label} className="ticket px-4 py-4 sm:px-6 sm:py-5">
+            <div className="flex items-center gap-2 font-mono text-[0.68rem] leading-tight tracking-[0.07em] text-[#2e3524] uppercase sm:text-label">
               {t.icon && <Flame aria-hidden="true" className="size-4" />}
               {t.label}
             </div>
-            <div className="mt-7 font-display text-stat leading-none tabular-nums">
+            <div className="mt-4 font-display text-[2rem] leading-none tabular-nums sm:mt-7 sm:text-stat">
               {t.value}
             </div>
             {t.note && (
-              <p className="mt-1.5 text-[0.82rem] text-[#2e3524]">{t.note}</p>
+              <p className="mt-1.5 text-[0.75rem] leading-snug text-[#2e3524] sm:text-[0.82rem]">{t.note}</p>
             )}
           </div>
         ))}
@@ -144,7 +144,7 @@ export default function ReturningToday({
           </h2>
           <Link
             href="/courses"
-            className="text-[0.92rem] font-medium text-moss underline-offset-4 hover:underline"
+            className="-my-2.5 inline-flex min-h-11 items-center text-[0.92rem] font-medium text-moss underline-offset-4 hover:underline"
           >
             View all
           </Link>

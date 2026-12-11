@@ -181,3 +181,11 @@ impressions after 6 weeks.
   Every fact comes from the README or the live site; no prices (link /pricing). Siddesh submits; the agent doesn't.
 - Why: lever 2 (authority). Referring domains are still at zero as far as we know, and consistent profiles also help
   the brand entity work from 20 Nov.
+
+### 2026-12-07: llms.txt lists every guide and topic page (scheduled run)
+
+- Same five owner blockers as 2 and 4 Dec. No new data.
+- Found llms.txt out of date: it listed only guide 1 and no topic pages. It now builds its Guides section from the
+  same registry as /guides and the sitemap, and a "Courses by topic" section from the live hub list (left out, not
+  guessed, if the database can't be read). New guides and hubs appear there automatically.
+- Why: llms.txt is what AI assistants read about us in one fetch; a stale one under-sells what's on the site.

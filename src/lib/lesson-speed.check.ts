@@ -1,4 +1,4 @@
-// Run: pnpm dlx tsx src/lib/lesson-speed.check.ts [lessons] [off] [repeat] [parallel] [super|lightning|ultra]
+// Run: pnpm dlx tsx src/lib/lesson-speed.check.ts [lessons] [off] [repeat] [parallel] [super|lightning]
 // Benchmarks lesson writing on real lessons from the database in DATABASE_URL (use a dev database, never
 // production): the same lessons written with thinking ON and OFF, with time, tokens, cost, model and output size.
 // Fails if the default setting (thinking OFF) uses more than half of the 120s per-call timeout, falls back to a
@@ -17,8 +17,8 @@ const repeat = Number(process.argv[4] ?? 1);
 // At most this many lessons written at the same moment (Nebius slows sharply with many parallel requests).
 const parallel = Number(process.argv[5] ?? Infinity);
 // Which model writes the lessons (default: the one the app uses). Prices per 1M tokens, Nebius /v1/models, 5 Nov 2026.
-const writer = (process.argv[6] ?? "super") as "super" | "lightning" | "ultra";
-const PRICES = { super: { input: 0.3, output: 0.9 }, lightning: { input: 0.06, output: 0.24 }, ultra: { input: 1, output: 3 } };
+const writer = (process.argv[6] ?? "lightning") as "super" | "lightning";
+const PRICES = { super: { input: 0.3, output: 0.9 }, lightning: { input: 0.06, output: 0.24 } };
 
 const PRICE = PRICES[writer];
 // "strict" runs the old strict-schema mode, to compare against the default plain JSON mode.

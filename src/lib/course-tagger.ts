@@ -40,7 +40,7 @@ export async function tagCourse(courseId: string) {
     SYSTEM,
     `Title: ${course.title}\nChannel: ${course.channel}\nLessons: ${titles.map((l) => l.title).join("; ")}\nCaption sample: ${sample}`,
     SCHEMA,
-    { think: false, maxTokens: 200, fallbacks: ["ultra"] },
+    { think: false, maxTokens: 200, fallbacks: ["super"] },
   );
   const answer = (json ?? {}) as { tags?: unknown; language?: unknown };
   const found = (Array.isArray(answer.tags) ? answer.tags : []).filter(isCourseTag);

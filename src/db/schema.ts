@@ -164,7 +164,7 @@ export const questions = pgTable(
   (t) => [index("question_lesson_idx").on(t.lessonId, t.position)],
 );
 
-// The placement test: 10 questions written once per course by Nemotron 3 Ultra from the transcript.
+// The placement test: 10 questions written once per course by Nemotron 3.5 Super from the transcript.
 // Each covers 1-3 lessons; answering it right lets a learner skip them.
 export const placementQuestions = pgTable(
   "placement_question",

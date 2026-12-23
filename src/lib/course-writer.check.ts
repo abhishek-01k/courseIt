@@ -32,18 +32,23 @@ assert.ok(long.every((x, i) => i === 0 || x.startSeconds === long[i - 1].endSeco
 const chaptered = repairPlan([l(0, 3600, "All of it")], [v]);
 assert.deepEqual(chaptered.map((x) => [x.title, x.startSeconds]), [["All of it", 0], ["Middle", 1800], ["End", 3000]]);
 
+// A skipped stretch whose only chapter is 91 minutes long is split too, never one 91-minute lesson.
+const longChapter = repairPlan([l(0, 900)], [{ ...v, durationSeconds: 900 + 91 * 60, chapters: [{ title: "Intro", startSeconds: 0 }, { title: "Project", startSeconds: 900 }] }]);
+assert.ok(longChapter.every((x) => x.endSeconds - x.startSeconds <= 30 * 60), "no filled lesson over 30 minutes");
+assert.equal(longChapter.at(-1)!.endSeconds, 900 + 91 * 60);
+
 console.log("plan repair checks passed");
 
-// Videos up to 5 hours are planned whole; longer ones in ~3-hour parts that end on a nearby chapter start.
-assert.deepEqual(planParts(5 * 3600, []), [{ from: 0, to: 5 * 3600 }]);
+// Videos up to 90 minutes are planned whole; longer ones in ~1-hour parts that end on a nearby chapter start.
+assert.deepEqual(planParts(90 * 60, []), [{ from: 0, to: 90 * 60 }]);
 const sqlCourse = 29 * 3600 + 48 * 60 + 28; // the 29h48m SQL course that asked for this
-const parts = planParts(sqlCourse, [{ startSeconds: 3 * 3600 + 600 }, { startSeconds: 6 * 3600 - 1200 }]);
+const parts = planParts(sqlCourse, [{ startSeconds: 3600 + 600 }, { startSeconds: 2 * 3600 }]);
 assert.equal(parts[0].from, 0);
 assert.equal(parts.at(-1)!.to, sqlCourse);
 assert.ok(parts.every((p, i) => i === 0 || p.from === parts[i - 1].to), "parts are contiguous");
-assert.ok(parts.every((p) => p.to - p.from <= 4.5 * 3600), "no part over 4.5 hours");
-assert.equal(parts[0].to, 3 * 3600 + 600, "ends on the chapter near 3h");
-assert.equal(parts[1].to, 6 * 3600 - 1200);
+assert.ok(parts.every((p) => p.to - p.from <= 1.5 * 3600), "no part over 90 minutes");
+assert.equal(parts[0].to, 3600 + 600, "ends on the chapter near 1h");
+assert.equal(parts[1].to, 2 * 3600);
 
 // A part is repaired within its own stretch only: holes filled up to the part's end, nothing outside it.
 const big = { id: "v", title: "SQL", durationSeconds: sqlCourse, chapters: [], part: { from: 3 * 3600, to: 6 * 3600 } };

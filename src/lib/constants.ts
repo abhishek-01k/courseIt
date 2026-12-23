@@ -243,18 +243,16 @@ export const COURSE_LIMITS = {
 // AI models. Courses are built from the video's own captions (Supadata); videos without captions aren't built. Every decision and
 // every word a learner reads comes from NVIDIA Nemotron on Nebius Token Factory.
 export const AI = {
-  // Nebius removed nemotron-3-super-120b-a12b and NVIDIA-Nemotron-3-Nano-30B-A3B on 9 Nov 2026; 3.5 Super is the
-  // same price and accepts the same requests.
+  // Nebius retires models: Nemotron 3 Super and Nano went on 9 Nov 2026, Nemotron 3 Ultra on 21 Dec 2026 (every build
+  // failed until it was replaced). Notices: https://docs.tokenfactory.nebius.com/deprecation/deprecated-models
   nemotron: {
-    ultra: "nvidia/Nemotron-3-Ultra-550b-a55b", // serious reasoning: planning a course out of hours of video
-    super: "nvidia/Nemotron-3.5-Super-VL", // lesson notes and quizzes, many in parallel
-    lightning: "nvidia/Nemotron-3_5-Lightning", // backup when another model is overloaded
+    super: "nvidia/Nemotron-3.5-Super-VL", // plans the course, the placement test, and lessons on Pro and Max
+    lightning: "nvidia/Nemotron-3_5-Lightning", // lessons on Basic and Free, and the backup
   },
-  // If a model stays overloaded, the same request moves down its list.
+  // If a model stays overloaded or has been removed, the same request moves down its list.
   fallbacks: {
-    ultra: ["super", "lightning"],
     super: ["lightning"],
     lightning: ["super"],
-  } as Record<string, ("ultra" | "super" | "lightning")[]>,
-  modelNames: { ultra: "Nemotron 3 Ultra", super: "Nemotron 3.5 Super", lightning: "Nemotron 3.5 Lightning" },
+  } as Record<string, ("super" | "lightning")[]>,
+  modelNames: { super: "Nemotron 3.5 Super", lightning: "Nemotron 3.5 Lightning" },
 };

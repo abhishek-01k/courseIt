@@ -59,7 +59,7 @@ export default async function ResultPage({ params }: { params: Promise<{ slug: s
               {known.length} of {plan.lessons.length} lessons.
             </em>
           </h1>
-          <p className="max-w-[460px] text-ink-soft">Nemotron 3 Ultra matched your answers to the lessons they cover. Flip any lesson to watch it anyway.</p>
+          <p className="max-w-[460px] text-ink-soft">Nemotron 3.5 Super matched your answers to the lessons they cover. Flip any lesson to watch it anyway.</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="ticket px-6 py-5">
               <div className="font-mono text-label tracking-[0.07em] text-[#2e3524] uppercase">Time saved</div>

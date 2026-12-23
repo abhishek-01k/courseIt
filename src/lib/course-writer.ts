@@ -1,11 +1,12 @@
-import { nemotronJson, type Nemotron, type Schema, type Usage } from "@/lib/ai";
+import { answerBy, nemotronJson, nemotronText, type Nemotron, type Schema, type Usage } from "@/lib/ai";
+import { AI } from "@/lib/constants";
 import type { Chapter } from "@/types/youtube";
 
 // Everything here treats model output as untrusted: wrong types, out-of-range times and missing
 // fields are dropped or clamped, and an unusable answer throws so the job step retries.
 
-// `part`: plan only this stretch of the video (seconds). Videos over 5 hours are planned in parts, one call each
-// (src/inngest/build-course.ts), because one call over a whole 30-hour transcript is too big to plan reliably.
+// `part`: plan only this stretch of the video (seconds). Videos over 90 minutes are planned in parts, one
+// call each (src/inngest/build-course.ts), because one call over a long transcript tends to stop early.
 type Part = { from: number; to: number };
 type VideoNotes = { id: string; title: string; durationSeconds: number; notes: string; chapters: Chapter[]; part?: Part };
 
@@ -34,7 +35,9 @@ const object = (properties: Record<string, Schema>): Schema => ({ type: "object"
 const choices = (n: number) => ({ options: list(text, n, n), answerIndex: integer(0, n - 1) });
 
 const PLAN = object({ lessons: list(object({ title: text, videoId: text, startSeconds: integer(0), endSeconds: integer(0), summary: text }), 1) });
-const LESSON = object({ notes: text, questions: list(object({ prompt: text, ...choices(4), explanation: text, replaySeconds: integer(0) }), 4, 5) });
+const QUIZ_QUESTIONS = list(object({ prompt: text, ...choices(4), explanation: text, replaySeconds: integer(0) }), 4, 5);
+const LESSON = object({ notes: text, questions: QUIZ_QUESTIONS });
+const QUIZ = object({ questions: QUIZ_QUESTIONS });
 // The test shows 3 answers plus "Skip this question".
 const PLACEMENT_OPTIONS = 3;
 const PLACEMENT = object({ questions: list(object({ prompt: text, ...choices(PLACEMENT_OPTIONS), explanation: text, lessons: list(integer(1), 1, 3) }), 10, 10) });
@@ -51,7 +54,7 @@ const lineSeconds = (line: string) => {
 
 export async function planLessons(courseTitle: string, videos: VideoNotes[]): Promise<{ lessons: PlannedLesson[]; model: Nemotron }> {
   const { json: raw, model } = await nemotronJson(
-    "ultra",
+    "super",
     `You design online courses from video lectures. Reply with JSON only:
 {"lessons":[{"title":string,"videoId":string,"startSeconds":integer,"endSeconds":integer,"summary":string}]}
 Rules:
@@ -100,19 +103,20 @@ Rules:
 }
 
 /**
- * Videos over 5 hours are planned in parts of about 3 hours, one call each, run in parallel like a playlist's videos.
- * One call over a whole long transcript (a 30-hour video is ~300k words) is too big to plan reliably. Each part ends
- * at the creator's chapter start nearest its 3-hour mark (within 45 minutes), so no chapter is cut in two.
+ * Videos over 90 minutes are planned in parts of about an hour, one call each, run in parallel like a playlist's videos.
+ * Over a whole long transcript the model tends to stop early: on six 2-4h videos (23 Dec 2026), Super's own lessons
+ * covered 78% of the video in one call and 91% in 1-hour parts. Each part ends at the creator's chapter start nearest
+ * its 1-hour mark (within 15 minutes), so a chapter is rarely cut in two.
  */
-const PLAN_IN_PARTS = 5 * 3600;
-const PART = 3 * 3600;
+const PLAN_IN_PARTS = 90 * 60;
+const PART = 3600;
 export function planParts(durationSeconds: number, chapters: { startSeconds: number }[]): Part[] {
   if (durationSeconds <= PLAN_IN_PARTS) return [{ from: 0, to: durationSeconds }];
   const parts: { from: number; to: number }[] = [];
   let from = 0;
   while (durationSeconds - from > PART * 1.5) {
     const mark = from + PART;
-    const near = chapters.map((c) => c.startSeconds).filter((t) => Math.abs(t - mark) <= 45 * 60 && t > from + 3600);
+    const near = chapters.map((c) => c.startSeconds).filter((t) => Math.abs(t - mark) <= 15 * 60 && t > from + 20 * 60);
     const to = near.length ? near.reduce((a, b) => (Math.abs(b - mark) < Math.abs(a - mark) ? b : a)) : mark;
     parts.push({ from, to });
     from = to;
@@ -150,7 +154,8 @@ export function repairPlan(planned: PlannedLesson[], videos: Pick<VideoNotes, "i
       for (let i = 0; i < cuts.length - 1; i++) {
         const chapter = [...video.chapters].reverse().find((c) => c.startSeconds <= cuts[i]);
         const title = chapter && chapter.startSeconds >= from - 60 ? chapter.title : `${video.title} · part ${filled.length + 1}`;
-        filled.push({ title: title.slice(0, 80), videoId: video.id, startSeconds: cuts[i], endSeconds: cuts[i + 1], summary: "" });
+        // A creator's chapter can itself be far too long (seen: 91 minutes), so it's split like any other lesson.
+        filled.push(...split({ title: title.slice(0, 80), videoId: video.id, startSeconds: cuts[i], endSeconds: cuts[i + 1], summary: "" }));
       }
     };
     const split = (l: PlannedLesson): PlannedLesson[] => {
@@ -196,6 +201,67 @@ export function repairPlan(planned: PlannedLesson[], videos: Pick<VideoNotes, "i
   return out;
 }
 
+const NOTES_RULES = "250–600 words, with ## headings, key terms in **bold**, and any code in fenced blocks. Teach, don't summarise the video.";
+const quizRules = (lesson: PlannedLesson) => `- 4 or 5 multiple-choice questions that check understanding, not memory of wording. Exactly one correct option; wrong options must be plausible. Options are the answer text only, no "A)" labels.
+- answerIndex is the 0-based index of the correct option.
+- explanation: 1–2 sentences on why the answer is right.
+- replaySeconds: the moment in the video (seconds) where this is explained, between ${lesson.startSeconds} and ${lesson.endSeconds}. The learner is sent there after a wrong answer.`;
+
+type Draft = { notes: string; questions: unknown; usage: Usage };
+type DraftOptions = { think: boolean; strict: boolean; deadline: number };
+
+/** Notes and quiz in one answer: how Lightning writes a lesson. */
+async function draftTogether(model: Nemotron, lesson: PlannedLesson, source: string, { think, strict, deadline }: DraftOptions): Promise<Draft> {
+  const { json, usage } = await nemotronJson(
+    model,
+    `You write one lesson of an online course from notes of a video lecture. Reply with JSON only:
+{"notes":string,"questions":[{"prompt":string,"options":[string,string,string,string],"answerIndex":integer,"explanation":string,"replaySeconds":integer}]}
+Rules:
+- notes: markdown study notes. ${NOTES_RULES}
+${quizRules(lesson)}`,
+    source,
+    LESSON,
+    // maxTokens: a lesson needs ~1,400 output tokens (largest good one seen ~1,500), but a model sometimes rambles until
+    // the limit. 4,000 keeps room for any real lesson while making a runaway cheap and quick to retry.
+    // strict: false keeps the line breaks in the markdown notes (strict schema mode strips them).
+    { think, maxTokens: 4000, strict, fallbacks: [], deadline },
+  );
+  const o = (json ?? {}) as Record<string, unknown>;
+  return { notes: str(o.notes), questions: o.questions, usage };
+}
+
+/**
+ * Notes and quiz in two calls at the same time: how Super writes a lesson. Asked for both at once it usually leaves
+ * the quiz out (8 of 12 real lessons, 23 Dec 2026); asked separately it wrote 19 of 19 on the first try, avg 14s.
+ * The notes are plain markdown, so their line breaks survive, and the quiz can use the strict schema.
+ */
+async function draftApart(model: Nemotron, lesson: PlannedLesson, source: string, { think, deadline }: DraftOptions): Promise<Draft> {
+  const [notes, quiz] = await Promise.all([
+    nemotronText(
+      model,
+      `You write the study notes for one lesson of an online course from notes of a video lecture. Reply with the notes only, in markdown: ${NOTES_RULES} No preamble and no quiz.`,
+      source,
+      { think, maxTokens: 2500, fallbacks: [], deadline },
+    ),
+    nemotronJson(
+      model,
+      `You write the quiz for one lesson of an online course from notes of a video lecture. Reply with JSON only:
+{"questions":[{"prompt":string,"options":[string,string,string,string],"answerIndex":integer,"explanation":string,"replaySeconds":integer}]}
+Rules:
+${quizRules(lesson)}`,
+      source,
+      QUIZ,
+      { think, maxTokens: 2500, fallbacks: [], deadline },
+    ),
+  ]);
+  return {
+    // Some answers arrive wrapped in one big ```markdown fence, which would show the whole lesson as code.
+    notes: notes.text.replace(/^```(?:markdown|md)\n([\s\S]*)\n```$/, "$1").trim(),
+    questions: ((quiz.json ?? {}) as Record<string, unknown>).questions,
+    usage: { input: notes.usage.input + quiz.usage.input, output: notes.usage.output + quiz.usage.output },
+  };
+}
+
 /**
  * `think`: let the model reason before writing. Off by default: with it on, Nemotron 3.5 Super took 80–104s per
  * lesson (Nov 2026), close to the 120s timeout, and slow lessons fell back to the weaker backup model. The lesson is
@@ -205,7 +271,7 @@ export async function writeLesson(
   courseTitle: string,
   lesson: PlannedLesson,
   videoNotes: string,
-  { think = false, model: writer = "super" as Nemotron, fallbacks, strict = false }: { think?: boolean; model?: Nemotron; fallbacks?: Nemotron[]; strict?: boolean } = {},
+  { think = false, model: writer = "lightning" as Nemotron, fallbacks = AI.fallbacks[writer], strict = false }: { think?: boolean; model?: Nemotron; fallbacks?: Nemotron[]; strict?: boolean } = {},
 ): Promise<WrittenLesson> {
   // Only the notes inside this lesson (with a little context either side) go to the model.
   const lines = videoNotes.split("\n");
@@ -213,30 +279,28 @@ export async function writeLesson(
     const t = lineSeconds(line);
     return t !== null && t >= lesson.startSeconds - 30 && t <= lesson.endSeconds + 30;
   });
-  const source = inside.length >= 3 ? inside.join("\n") : videoNotes;
+  const source = `Course: "${courseTitle}"\nLesson: "${lesson.title}" (${lesson.startSeconds}s–${lesson.endSeconds}s)\nGoal: ${lesson.summary}\n\nNotes:\n${inside.length >= 3 ? inside.join("\n") : videoNotes}`;
 
-  const { json: raw, model, usage } = await nemotronJson(
-    writer,
-    `You write one lesson of an online course from notes of a video lecture. Reply with JSON only:
-{"notes":string,"questions":[{"prompt":string,"options":[string,string,string,string],"answerIndex":integer,"explanation":string,"replaySeconds":integer}]}
-Rules:
-- notes: markdown study notes (250–600 words) with ## headings, key terms in **bold**, and any code in fenced blocks. Teach, don't summarise the video.
-- 4 or 5 multiple-choice questions that check understanding, not memory of wording. Exactly one correct option; wrong options must be plausible. Options are the answer text only, no "A)" labels.
-- answerIndex is the 0-based index of the correct option.
-- explanation: 1–2 sentences on why the answer is right.
-- replaySeconds: the moment in the video (seconds) where this is explained, between ${lesson.startSeconds} and ${lesson.endSeconds}. The learner is sent there after a wrong answer.`,
-    `Course: "${courseTitle}"\nLesson: "${lesson.title}" (${lesson.startSeconds}s–${lesson.endSeconds}s)\nGoal: ${lesson.summary}\n\nNotes:\n${source}`,
-    LESSON,
-    // maxTokens: a lesson needs ~1,400 output tokens (largest good one seen ~1,500), but Ultra sometimes rambles until
-    // the limit (10% of lessons hit 16,000 in Nov 2026 tests: ~$0.05 and ~40s each before the retry). 4,000 keeps room
-    // for any real lesson while making a runaway cheap (~$0.012) and quick to retry.
-    // strict: false keeps the line breaks in the markdown notes (strict schema mode strips them).
-    { think, maxTokens: 4000, strict, ...(fallbacks && { fallbacks }) },
-  );
+  // Each model writes the lesson its own way, so the chain of backups is walked here instead of in nemotronJson. A model
+  // that fails, or whose lesson comes back incomplete, hands over to the next; with none left, the job step retries.
+  const deadline = answerBy();
+  let last: unknown;
+  for (const model of [writer, ...fallbacks]) {
+    try {
+      const draft = await (model === "super" ? draftApart : draftTogether)(model, lesson, source, { think, strict, deadline });
+      return { model, usage: draft.usage, ...checkLesson(draft, lesson) };
+    } catch (error) {
+      last = error;
+      console.warn(`[nemotron] ${AI.modelNames[model]} couldn't write "${lesson.title}": ${(error as Error).message.slice(0, 200)}`);
+    }
+  }
+  throw last;
+}
 
-  const o = (raw ?? {}) as Record<string, unknown>;
-  const notes = str(o.notes);
-  const questions = (Array.isArray(o.questions) ? o.questions : [])
+/** Drops unusable questions and throws if what's left isn't a whole lesson. */
+function checkLesson(draft: Draft, lesson: PlannedLesson): Pick<WrittenLesson, "notes" | "questions"> {
+  const { notes } = draft;
+  const questions = (Array.isArray(draft.questions) ? draft.questions : [])
     .map((q) => {
       const x = (q ?? {}) as Record<string, unknown>;
       const options = Array.isArray(x.options) ? x.options.map(str) : [];
@@ -260,17 +324,8 @@ Rules:
     })
     .filter((q) => q !== null);
 
-  if (notes.length < 200 || questions.length < 3) {
-    // A short or half-empty lesson goes to the next model in the list, like a busy one does (Lightning sometimes stops
-    // early; Free lessons then move to Ultra instead of retrying Lightning). With no backup left, the step retries.
-    const rest = (fallbacks ?? []).filter((m) => m !== model);
-    if (rest.length) {
-      console.warn(`[nemotron] ${model} wrote an incomplete lesson "${lesson.title}"; trying ${rest[0]}`);
-      return writeLesson(courseTitle, lesson, videoNotes, { think, model: rest[0], fallbacks: rest.slice(1), strict });
-    }
-    throw new Error(`Lesson "${lesson.title}" came back incomplete`);
-  }
-  return { model, usage, notes, questions };
+  if (notes.length < 200 || questions.length < 3) throw new Error(`Lesson "${lesson.title}" came back incomplete`);
+  return { notes, questions };
 }
 
 export type PlacementQuestion = { prompt: string; options: string[]; answerIndex: number; explanation: string; lessonIds: string[] };
@@ -288,7 +343,7 @@ const shuffled = (options: string[], answerIndex: number) => {
 
 /**
  * The placement test: 10 questions from the transcript, split by lesson, so a learner can prove what they
- * already know. Written once per course by Nemotron 3 Ultra right after planning (the lesson notes don't
+ * already know. Written once per course by Nemotron 3.5 Super right after planning (the lesson notes don't
  * exist yet, the transcript does). Lesson 1 (the intro) is never tested, so it's never skipped.
  */
 export async function writePlacementTest(courseTitle: string, lessons: LessonForTest[], notesByVideo: Map<string, string>): Promise<PlacementQuestion[]> {
@@ -307,7 +362,7 @@ export async function writePlacementTest(courseTitle: string, lessons: LessonFor
     .join("\n\n");
 
   const { json: raw } = await nemotronJson(
-    "ultra",
+    "super",
     `You write a placement test for an online course built from a video lecture. Its job: find out which lessons a learner ALREADY understands, so they can skip them. Reply with JSON only:
 {"questions":[{"prompt":string,"options":[string,string,string],"answerIndex":integer,"explanation":string,"lessons":[integer]}]}
 Rules:

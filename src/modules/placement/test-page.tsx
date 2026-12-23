@@ -32,7 +32,7 @@ export default async function TestPage({ params }: { params: Promise<{ slug: str
           <p className="flex items-center gap-2.5 text-ink-soft">
             <RefreshWhileBuilding />
             <Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
-            Nemotron 3 Ultra is writing your placement test. It&apos;s ready in a few seconds.
+            Nemotron 3.5 Super is writing your placement test. It&apos;s ready in a few seconds.
           </p>
         ) : (
           <p className="text-ink-soft">

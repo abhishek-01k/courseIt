@@ -104,13 +104,12 @@ export const buildCourse = inngest.createFunction(
 
     // resume: keep the plan and the lessons already written; only write what's missing.
     const { courseId, resume = false, plan } = event.data as { courseId: string; resume?: boolean; plan?: string };
-    // Who writes the lessons. Pro and Max (and admins, sent as "max"): Nemotron 3 Ultra, the most reliable in benchmarks
-    // (8/8 real lessons, avg 6s, $0.0063 each, 5 Nov 2026), with Lightning then Super as backups (Super last while it's slow). Basic and Free: Lightning, fast
-    // and cheap (7/8, avg 7s, $0.0004 each, ~400 words), with Ultra for the odd lesson Lightning can't write. Free used
-    // to get Super, but Nebius served Nemotron 3.5 Super at 5–8 tokens/s on 5 Nov (others: 140–230), so Free lessons
-    // took minutes and most failed. Measured with src/lib/lesson-speed.check.ts.
+    // Who writes the lessons, since Nebius retired Nemotron 3 Ultra on 21 Dec 2026. Measured on 19 real lessons, 23 Dec.
+    // Pro and Max (and admins, sent as "max"): Super, writing notes and quiz in two calls: 19/19 first try, avg 14s,
+    // $0.0030 a lesson. Basic and Free: Lightning, 18/19, avg 31s, $0.0005. Each backs up the other. Keeping Basic off
+    // Super also leaves its capacity to Pro and Max builds. Super was very slow in Nov 2026: if it is again, put Lightning first.
     const paid = plan === "pro" || plan === "max";
-    const writer = paid ? ({ model: "ultra", fallbacks: ["lightning", "super"] } as const) : ({ model: "lightning", fallbacks: ["ultra"] } as const);
+    const writer = paid ? ({ model: "super", fallbacks: ["lightning"] } as const) : ({ model: "lightning", fallbacks: ["super"] } as const);
 
     if (typeof courseId !== "string" || !courseId.trim()) {
       throw new Error(
@@ -189,7 +188,7 @@ export const buildCourse = inngest.createFunction(
               track(
                 courseId,
                 list.length > 1 || !whole ? `plan:${id}` : "plan",
-                list.length > 1 ? `Planning video ${i + 1} of ${list.length}: ${video.title}${of}` : whole ? "Planning the lessons with Nemotron 3 Ultra" : `Planning the lessons with Nemotron 3 Ultra${of}`,
+                list.length > 1 ? `Planning video ${i + 1} of ${list.length}: ${video.title}${of}` : whole ? "Planning the lessons with Nemotron 3.5 Super" : `Planning the lessons with Nemotron 3.5 Super${of}`,
                 async () =>
                   planLessons(title, [
                     whole
@@ -264,7 +263,7 @@ export const buildCourse = inngest.createFunction(
         track(
           courseId,
           "placement",
-          "Writing your placement test with Nemotron 3 Ultra",
+          "Writing your placement test with Nemotron 3.5 Super",
           async () => {
             const [{ existing }] = await db.select({ existing: count() }).from(placementQuestions).where(eq(placementQuestions.courseId, courseId));
             if (existing) return existing;

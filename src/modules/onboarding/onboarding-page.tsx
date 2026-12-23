@@ -31,9 +31,9 @@ const toolOf = (step: Step) =>
     : step.key.startsWith("watch:")
       ? "Gemini"
       : step.key === "plan" || step.key.startsWith("plan:") || step.key === "placement"
-        ? (step.detail?.match(/Nemotron [\d.]+ \w+/)?.[0] ?? "Nemotron 3 Ultra")
+        ? (step.detail?.match(/Nemotron [\d.]+ \w+/)?.[0] ?? "Nemotron 3.5 Super")
         : step.key.startsWith("lesson:")
-          ? (step.detail?.match(/Nemotron [\d.]+ \w+/)?.[0] ?? "Nemotron 3.5 Super")
+          ? (step.detail?.match(/Nemotron [\d.]+ \w+/)?.[0] ?? "Nemotron 3.5 Lightning")
           : "CourseIt";
 
 /**
